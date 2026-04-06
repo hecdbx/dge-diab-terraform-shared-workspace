@@ -1,0 +1,158 @@
+# ==============================================================================
+# DGE DIAB 2.0 - Shared Workspace - Example Configuration
+# Copy this to terraform.tfvars and fill in your values
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Account (REQUIRED - get from Databricks Account Console)
+# ------------------------------------------------------------------------------
+databricks_account_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+# ------------------------------------------------------------------------------
+# General
+# ------------------------------------------------------------------------------
+project_name = "dge-diab"
+location     = "uaenorth"
+environment  = "prod"  # dev | staging | prod
+
+# ------------------------------------------------------------------------------
+# Entities sharing this workspace
+# Add/remove entities as needed. Each entity gets:
+#   - Unity Catalog catalogs (entity_dev, entity_prod)
+#   - Cluster policies (Interactive + Jobs) with enforced tags
+#   - SQL Warehouse with entity tags
+# ------------------------------------------------------------------------------
+entities = {
+  "qcc" = {
+    full_name            = "Quality and Conformity Council"
+    cost_center          = "CC-QCC-2026"
+    managed_by           = "Artefact"
+    owner_email          = ""
+    max_cluster_workers  = 4
+    max_dbus_per_hour    = 50
+    auto_terminate_mins  = 30
+    spot_percentage      = 70
+    serverless_budget_dbus = 10000
+    create_sql_warehouse = true
+    sql_warehouse_size   = "2X-Small"
+  }
+
+  "cma" = {
+    full_name            = "Civil and Municipal Affairs"
+    cost_center          = "CC-CMA-2026"
+    managed_by           = "Artefact"
+    owner_email          = ""
+    max_cluster_workers  = 4
+    max_dbus_per_hour    = 50
+    auto_terminate_mins  = 30
+    spot_percentage      = 70
+    serverless_budget_dbus = 10000
+    create_sql_warehouse = true
+    sql_warehouse_size   = "2X-Small"
+  }
+
+  "admo" = {
+    full_name            = "Abu Dhabi Media Office"
+    cost_center          = "CC-ADMO-2026"
+    managed_by           = "Artefact"
+    owner_email          = ""
+    max_cluster_workers  = 4
+    max_dbus_per_hour    = 25
+    auto_terminate_mins  = 20
+    spot_percentage      = 80
+    serverless_budget_dbus = 5000
+    create_sql_warehouse = true
+    sql_warehouse_size   = "2X-Small"
+  }
+
+  "adafsa" = {
+    full_name            = "Abu Dhabi Agriculture and Food Safety Authority"
+    cost_center          = "CC-ADAFSA-2026"
+    managed_by           = "Artefact"
+    owner_email          = ""
+    max_cluster_workers  = 4
+    max_dbus_per_hour    = 25
+    auto_terminate_mins  = 20
+    spot_percentage      = 80
+    serverless_budget_dbus = 5000
+    create_sql_warehouse = false
+    sql_warehouse_size   = "2X-Small"
+  }
+
+  # --- Add new entities below ---
+  # "entity_code" = {
+  #   full_name            = "Entity Full Name"
+  #   cost_center          = "CC-CODE-2026"
+  #   managed_by           = "Partner Name"
+  #   owner_email          = "owner@entity.gov.ae"
+  #   max_cluster_workers  = 4
+  #   max_dbus_per_hour    = 50
+  #   auto_terminate_mins  = 30
+  #   spot_percentage      = 70
+  #   serverless_budget_dbus = 10000
+  #   create_sql_warehouse = true
+  #   sql_warehouse_size   = "2X-Small"  # 2X-Small | X-Small | Small | Medium | Large
+  # }
+}
+
+# ------------------------------------------------------------------------------
+# Networking
+# Choose /16 for large deployments (16k IPs), /24 for small (64 IPs)
+# ------------------------------------------------------------------------------
+vnet_address_space  = "/16"     # /16 or /24
+vnet_cidr_prefix    = "10.0"    # For /16: "10.0" -> 10.0.0.0/16
+                                 # For /24: "10.0.1" -> 10.0.1.0/24
+
+enable_no_public_ip = true      # Secure Cluster Connectivity (recommended: true)
+enable_private_link = false     # Azure Private Link (recommended for prod, adds cost)
+enable_nat_gateway  = false     # NAT Gateway for stable egress IPs
+nsg_mode            = "databricks"  # "databricks" (auto-managed) or "custom"
+
+# ------------------------------------------------------------------------------
+# Databricks Workspace
+# ------------------------------------------------------------------------------
+databricks_sku             = "premium"  # premium (required for UC) | trial
+databricks_managed_rg_name = ""         # Leave empty for auto-generated
+
+# ------------------------------------------------------------------------------
+# Unity Catalog
+# ------------------------------------------------------------------------------
+create_metastore               = false   # Set true only if no metastore exists in region
+existing_metastore_id          = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"  # Get from Account Console
+metastore_storage_account_name = "stdgemetastore"
+create_entity_catalogs         = true
+catalog_environments           = ["dev", "prod"]  # Creates entity_dev and entity_prod catalogs
+
+# ------------------------------------------------------------------------------
+# Cluster Policies
+# ------------------------------------------------------------------------------
+allowed_node_types = [
+  "Standard_DS3_v2",
+  "Standard_DS4_v2",
+  "Standard_DS5_v2",
+  "Standard_E4ds_v4",
+  "Standard_E8ds_v4",
+  "Standard_E16ds_v4",
+]
+default_dbr_version = "15.4.x-scala2.12"
+enforce_photon      = true
+data_access_mode    = "USER_ISOLATION"  # USER_ISOLATION (shared) | SINGLE_USER
+
+# ------------------------------------------------------------------------------
+# Tags
+# ------------------------------------------------------------------------------
+global_tags = {
+  Initiative = "DIAB-Shared"
+  Platform   = "Databricks"
+  IaC        = "Terraform"
+}
+
+mandatory_tag_keys = ["Entity", "CostCenter", "Environment", "ManagedBy"]
+enforce_tags_with_azure_policy = true  # Create Azure Policies to deny untagged resources
+
+# ------------------------------------------------------------------------------
+# Monitoring & Budgets
+# ------------------------------------------------------------------------------
+create_azure_budgets = false
+budget_alert_email   = "asharaff.mogal@dge.gov.ae"
+monthly_budget_usd   = 5000
